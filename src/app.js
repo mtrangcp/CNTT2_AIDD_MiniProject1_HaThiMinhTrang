@@ -10,6 +10,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>        tìm theo tên sách hoặc tác giả',
 ];
 
 function failure(message) {
@@ -92,6 +93,26 @@ function overdue() {
   return { code: 0, lines };
 }
 
+function normalizeSearch(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+}
+
+function search(args) {
+  const keyword = args[0]?.trim();
+  if (args.length !== 1 || !keyword) {
+    return failure('Cách dùng: node src/app.js search <từ khóa>');
+  }
+
+  const query = normalizeSearch(keyword);
+  const matches = readData('books').filter(book =>
+    normalizeSearch(book.name).includes(query) || normalizeSearch(book.author).includes(query)
+  );
+  if (!matches.length) return { code: 0, lines: ['Không tìm thấy sách phù hợp'] };
+
+  const loans = readData('loans');
+  return { code: 0, lines: matches.map(book => formatBook(book, loans)) };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -104,6 +125,7 @@ function run(params) {
   if (command === 'borrow') return borrow(...args);
   if (command === 'return') return returnBook(...args);
   if (command === 'overdue') return overdue();
+  if (command === 'search') return search(args);
   return { code: 1, errors: USAGE };
 }
 

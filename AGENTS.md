@@ -5,6 +5,7 @@
 - Chạy `npm test` để kiểm hợp đồng từ gốc repo.
 - Chạy `node scripts/try.js books` để thử danh sách sách trên bản sao dữ liệu.
 - Chạy `node scripts/try.js overdue` để thử danh sách quá hạn với ngày mặc định 18/12/2026.
+- Chạy `node scripts/try.js search "du lieu"` để tìm sách theo tên hoặc tác giả trên bản sao dữ liệu.
 
 ## Cấu trúc thư mục
 
