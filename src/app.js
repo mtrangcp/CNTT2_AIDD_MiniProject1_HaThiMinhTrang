@@ -2,7 +2,7 @@
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
 const { readData, writeData } = require('./store');
 const { copiesLeft, formatBook } = require('./catalog');
-const { today, addDays, formatDate } = require('./dates');
+const { today, addDays, daysBetween, formatDate } = require('./dates');
 
 const USAGE = [
   'Cách dùng:',
@@ -59,6 +59,24 @@ function borrow(bookCode = '', readerCode = '') {
   return { code: 0, lines: [`Đã tạo phiếu ${code}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(dueDate)}`] };
 }
 
+function returnBook(loanCode = '') {
+  loanCode = loanCode.trim();
+  if (!loanCode) return failure('Cách dùng: node src/app.js return <mã phiếu>');
+
+  const loans = readData('loans');
+  const loan = findByCode(loans, loanCode);
+  if (!loan) return failure(`Không có phiếu ${loanCode}`);
+  if (loan.return_date !== null) {
+    return failure(`Phiếu ${loan.code} đã trả ngày ${formatDate(loan.return_date)}`);
+  }
+
+  loan.return_date = today();
+  writeData('loans', loans);
+  const lateDays = daysBetween(loan.due_date, loan.return_date);
+  const lateNote = lateDays > 0 ? ` (trễ ${lateDays} ngày)` : '';
+  return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${lateNote}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -69,6 +87,7 @@ function run(params) {
     return { code: 0, lines: books.map(book => formatBook(book, loans)) };
   }
   if (command === 'borrow') return borrow(...args);
+  if (command === 'return') return returnBook(...args);
   return { code: 1, errors: USAGE };
 }
 
